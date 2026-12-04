@@ -73,3 +73,5 @@ input:focus,select:focus,textarea:focus{border-color:#555;outline-color:#555}
 
 /* Usability refinements */
 .list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 8px}.list-head .count{margin:0}.refresh-posts{min-height:36px;padding:6px 11px;font-size:12px;white-space:nowrap}.inquiry:focus-within{border-color:#aaa}.row-controls button:focus-visible,.tabs button:focus-visible{outline:3px solid #9b9b9b;outline-offset:2px}@media(max-width:540px){.list-head{flex-wrap:wrap}.refresh-posts{width:100%}}
+
+#editConflicts{border:1px solid var(--line);padding:16px;border-radius:8px}#editConflicts label{margin-top:12px}#editConflicts img{max-width:140px;max-height:140px;object-fit:contain}#editConflicts p{white-space:pre-wrap}

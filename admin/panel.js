@@ -118,7 +118,7 @@ function closeEditor(){if(!$('save').disabled)$('editor').close();}
 $('editor').onclose=releasePreview;$('editor').oncancel=e=>{if($('save').disabled)e.preventDefault();};
 $('cancel').onclick=closeEditor;$('back').onclick=closeEditor;
 function openEditor(p) {
-  editing=p||{id:crypto.randomUUID(),rev:0};const f=$('postForm');f.reset();releasePreview();
+  clearConflicts();editing=p||{id:crypto.randomUUID(),rev:0};const f=$('postForm');f.reset();releasePreview();
   $('editorTitle').textContent=p?'Нийтлэл засах':'Шинэ нийтлэл';$('save').textContent=p?'Хадгалах':'Нийтлэх';$('file').required=!p;
   for(const k of ['title','description','body','price','cat'])if(p)f.elements[k].value=p[k]??'';
   $('imageSize').textContent='';$('preview').hidden=!p;if(p)$('preview').src=p.img;else $('preview').removeAttribute('src');
@@ -193,6 +193,55 @@ async function compress(file) {
     canvas.width = canvas.height = 0;
   }
 }
+const editFields = {title:'Гарчиг', description:'Товч тайлбар', body:'Үндсэн текст', price:'Үнэ', cat:'Ангилал'};
+function clearConflicts() {
+  $('editConflicts').replaceChildren();
+  $('editConflicts').hidden=true;
+}
+function useCurrentImage(post) {
+  releasePreview();
+  $('file').value='';
+  $('file').required=false;
+  preview.src=post.img;
+  preview.hidden=false;
+}
+function reviewConflict(current) {
+  const panel=$('editConflicts'), form=$('postForm');
+  clearConflicts();
+  function choose(field, remote) {
+    const label=el('label', field==='img'?'Нийтлэлийн зураг':editFields[field]);
+    if (field==='img') {
+      const img=el('img');img.src=remote;img.alt='Серверт хадгалагдсан зураг';label.append(img);
+    } else {
+      const value=field==='cat'?Array.from(form.elements.cat.options).find(o=>o.value===remote)?.text:remote;
+      label.append(el('span','Серверт хадгалагдсан утга · '+(value||'Хоосон')));
+    }
+    const select=el('select');
+    for (const [key,caption] of [['','Хувилбараа сонгоно уу'],['mine','Миний засварыг ашиглах'],['server','Серверт хадгалагдсан хувилбарыг ашиглах']]) {
+      const option=el('option',caption);option.value=key;select.append(option);
+    }
+    select.required=true;
+    select.onchange=()=>{
+      if(select.value==='server'){
+        if(field==='img')useCurrentImage(current);
+        else form.elements[field].value=remote;
+      }
+      if(select.value){label.remove();if(!panel.childElementCount)panel.hidden=true;}
+    };
+    label.append(select);panel.append(label);panel.hidden=false;
+  }
+  for(const key of Object.keys(editFields)){
+    const field=form.elements[key], old=String(editing[key]??''), latest=String(current[key]??'');
+    if(field.value===old)field.value=latest;
+    else if(latest!==old && field.value!==latest)choose(key,latest);
+  }
+  if(current.img!==editing.img){
+    if($('file').files.length)choose('img',current.img);
+    else useCurrentImage(current);
+  }
+  editing=current;
+  $('editError').textContent=panel.hidden?'Сүүлийн өөрчлөлтийг нэгтгэлээ. Мэдээллээ шалгаад дахин хадгална уу.':'Ижил талбарыг хоёр цонхонд зассан байна. Хэрэглэх хувилбараа сонгоод хадгална уу.';
+}
 $('postForm').onsubmit=async e=>{
   e.preventDefault();const f=e.currentTarget,b=$('save');if(b.disabled)return;
   b.disabled=true;$('editError').textContent='Хадгалж байна…';
@@ -200,9 +249,18 @@ $('postForm').onsubmit=async e=>{
     const file=$('file').files[0];
     const values=Object.fromEntries(new FormData(f));
     const {post}=await api('save',{...values,price:values.price===''?null:Number(values.price),image:file?await compress(file):null,id:editing.id,rev:editing.rev});
-    postsVersion++;posts=editing.rev?posts.map(x=>x.id===post.id?post:x):[post,...posts];archived=post.archived;$('search').value='';
+    postsVersion++;posts=posts.some(x=>x.id===post.id)?posts.map(x=>x.id===post.id?post:x):[post,...posts];archived=post.archived;$('search').value='';
     $('editor').close();showPosts();notice(post.archived?'Архивласан нийтлэлийн өөрчлөлтийг хадгаллаа.':'Нийтлэлийг нүүр хуудсанд хадгаллаа.');
-  }catch(err){$('editError').textContent=err.message;if(err.status===409)await loadPosts().catch(e=>notice(e.message));}
+  }catch(err){
+    $('editError').textContent=err.message;
+    if(err.status===409){
+      try {
+        await loadPosts();
+        const current=posts.find(p=>p.id===editing?.id);
+        if(current && $('editor').open)reviewConflict(current);
+      } catch(refreshError){$('editError').textContent=refreshError.message;}
+    }
+  }
   finally{b.disabled=false;}
 };
 function inquiry(r){
