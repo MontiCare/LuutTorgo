@@ -1,21 +1,56 @@
 <!doctype html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#282d30"><title>Урлангийн удирдлага · Луут Торго</title><link rel="stylesheet" href="/admin/panel.css"><script src="/admin/panel.js" defer></script></head><body>
-<header><a class="brand" href="/"><img src="/assets/logo.svg" alt=""><span>ЛУУТ ТОРГО<small>Үндэсний хувцасны урлан</small></span></a><div class="actions"><a href="/" class="site-link">Сайт үзэх</a><button id="logout" class="subtle" hidden>Гарах</button></div></header>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;overflow:hidden"><defs>
+<symbol id="lt-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1" />
+  <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+  <path d="M10 12h4" /></symbol>
+<symbol id="lt-archive-restore" viewBox="0 0 24 24"><path d="M12 13v8" />
+  <path d="M20 8v11a2 2 0 0 1-2 2h-2" />
+  <path d="M4 8v11a2 2 0 0 0 2 2h2" />
+  <path d="m9 16 3-3 3 3" />
+  <rect x="2" y="3" width="20" height="5" rx="1" /></symbol>
+<symbol id="lt-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+<symbol id="lt-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6" />
+  <path d="M10 14 21 3" />
+  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></symbol>
+<symbol id="lt-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+  <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></symbol>
+<symbol id="lt-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" />
+  <path d="M21 12H9" />
+  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+<symbol id="lt-panels-top-left" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M3 9h18" />
+  <path d="M9 21V9" /></symbol>
+<symbol id="lt-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+  <path d="m15 5 4 4" /></symbol>
+<symbol id="lt-plus" viewBox="0 0 24 24"><path d="M5 12h14" />
+  <path d="M12 5v14" /></symbol>
+<symbol id="lt-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" /></symbol>
+<symbol id="lt-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" />
+  <circle cx="11" cy="11" r="8" /></symbol>
+<symbol id="lt-x" viewBox="0 0 24 24"><path d="M18 6 6 18" />
+  <path d="m6 6 12 12" /></symbol>
+</defs></svg>
+
+<header><a class="brand" href="/"><img src="/assets/logo.svg" alt=""><span>ЛУУТ ТОРГО<small>Үндэсний хувцасны урлан</small></span></a><div class="actions"><a href="/" class="site-link"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#lt-external-link"/></svg> Сайт үзэх</a><button id="logout" class="subtle" hidden><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#lt-log-out"/></svg> Гарах</button></div></header>
 <main id="entry"><div class="entry-art"><img src="/assets/img9.svg" alt="Хөх торгон үндэсний хувцасны хийц"><span>Луут Торго <i>Урлан</i></span></div>
 <form id="loginForm" class="login"><p class="overline">УРЛАНГИЙН УДИРДЛАГА</p><h1>Тавтай морил.</h1><p class="muted">Админ эрхээрээ нэвтэрнэ үү.</p>
 <label>Нэвтрэх нэр<input name="user" autocomplete="username" maxlength="80" required></label>
 <label>Нууц үг<input name="password" autocomplete="current-password" type="password" maxlength="256" required></label>
 <button class="primary wide">Нэвтрэх</button><p id="loginError" role="status" class="error"></p></form></main>
-<main id="studio" hidden><aside class="studio-side"><div class="side-heading"><strong>LUUT TORGO</strong><small>ADMIN STUDIO / V3</small></div><div class="side-label">УДИРДЛАГА</div><nav aria-label="Удирдлагын хэсгүүд" class="tabs"><button id="postTab" aria-current="page">Нийтлэл ба архив</button><button id="inboxTab">Ирсэн хүсэлт</button></nav><div class="side-foot">ATELIER MANAGEMENT<br>Өгөгдөл сервер дээр хадгалагдана</div></aside><div class="studio-main"><div class="heading"><div><p class="overline">ЛУУТ ТОРГО / АДМИН</p><h1>Урлангийн удирдлага</h1></div><button id="newPost" class="primary">＋ Шинэ нийтлэл</button></div>
+<main id="studio" hidden><aside class="studio-side"><div class="side-heading"><strong>LUUT TORGO</strong><small>ADMIN STUDIO / V3</small></div><div class="side-label">УДИРДЛАГА</div><nav aria-label="Удирдлагын хэсгүүд" class="tabs"><button id="postTab" aria-current="page"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#lt-panels-top-left"/></svg> Нийтлэл ба архив</button><button id="inboxTab"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#lt-inbox"/></svg> Ирсэн хүсэлт</button></nav><div class="side-foot">ATELIER MANAGEMENT<br>Өгөгдөл сервер дээр хадгалагдана</div></aside><div class="studio-main"><div class="heading"><div><p class="overline">ЛУУТ ТОРГО / АДМИН</p><h1>Урлангийн удирдлага</h1></div><button id="newPost" class="primary"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#lt-plus"/></svg> Шинэ нийтлэл</button></div>
 <div class="dashboard-intro"><div><strong>Тавтай морил, Administrator</strong><p>Нийтлэл, архив болон ирсэн хүсэлтээ нэг дор удирдаарай.</p></div></div><div class="studio-kpis"><div class="kpi"><small>Нийтэлсэн контент</small><strong id="kpiLive">—</strong><span>Нүүр хуудсанд харагдана</span></div><div class="kpi"><small>Архивласан</small><strong id="kpiArchive">—</strong><span>Сэргээх боломжтой</span></div><div class="kpi"><small>Нийт контент</small><strong id="kpiTotal">—</strong><span>Бүх нийтлэл</span></div></div>
-<section id="postSection"><div class="toolbar"><div class="segment" aria-label="Нийтлэлийн төлөв"><button id="live" aria-pressed="true">Нийтэлсэн</button><button id="archive" aria-pressed="false">Архив</button></div><label class="search"><span class="sr">Гарчгаар хайх</span><input id="search" type="search" placeholder="Гарчгаар хайх"></label></div>
-<div class="list-head"><p class="count" id="postCount"></p><button class="subtle refresh-posts" id="refreshPosts" type="button">↻ Жагсаалт шинэчлэх</button></div><div class="postlist" id="posts"></div></section>
-<section id="inboxSection" hidden><div class="toolbar"><label>Ирсэн огноо <input type="date" id="date"></label><button id="allDates" class="subtle">Бүх огноо</button><button id="refresh" class="subtle">Шинэчлэх</button></div><p class="count">Улаанбаатарын цагаар · Сүүлийн хүсэлт эхэнд</p><div id="inbox"></div><button class="subtle" id="more" hidden>Дараагийн хүсэлтүүд</button></section>
+<section id="postSection"><div class="toolbar"><div class="segment" aria-label="Нийтлэлийн төлөв"><button id="live" aria-pressed="true">Нийтэлсэн</button><button id="archive" aria-pressed="false">Архив</button></div><label class="search"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#lt-search"/></svg><span class="sr">Гарчгаар хайх</span><input id="search" type="search" placeholder="Гарчгаар хайх"></label></div>
+<div class="list-head"><p class="count" id="postCount"></p><button class="subtle refresh-posts" id="refreshPosts" type="button"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#lt-refresh-cw"/></svg> Жагсаалт шинэчлэх</button></div><div class="postlist" id="posts"></div></section>
+<section id="inboxSection" hidden><div class="toolbar"><label>Ирсэн огноо <input type="date" id="date"></label><button id="allDates" class="subtle">Бүх огноо</button><button id="refresh" class="subtle"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#lt-refresh-cw"/></svg> Шинэчлэх</button></div><p class="count">Улаанбаатарын цагаар · Сүүлийн хүсэлт эхэнд</p><div id="inbox"></div><button class="subtle" id="more" hidden><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#lt-chevron-down"/></svg> Дараагийн хүсэлтүүд</button></section>
 <p id="feedback" role="status"></p></div></main>
-<dialog id="editor"><form id="postForm"><div class="dialog-head"><div><p class="overline">НИЙТЛЭЛ</p><h2 id="editorTitle">Шинэ нийтлэл</h2></div><button type="button" class="close" id="cancel" aria-label="Хаах">×</button></div>
+<dialog id="editor"><form id="postForm"><div class="dialog-head"><div><p class="overline">НИЙТЛЭЛ</p><h2 id="editorTitle">Шинэ нийтлэл</h2></div><button type="button" class="close" id="cancel" aria-label="Хаах"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#lt-x"/></svg></button></div>
 <div class="edit-grid"><div><label>Нийтлэлийн зураг<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="hint">JPG, PNG, WebP · Том зургийг нийтлэх үед автоматаар шахна.</p><img id="preview" alt="Сонгосон зургийн харагдац" hidden><output id="imageSize" class="hint" for="file"></output></div>
 <div class="fields"><label>Гарчиг<input name="title" maxlength="120" required></label><div class="pair"><label>Ангилал<select name="cat"><option value="clothing">Үндэсний хувцас</option><option value="fabric">Торго, материал</option><option value="embroidery">Хатгамал</option><option value="accessory">Гоёл чимэглэл</option><option value="campaign">Урам зориг · постер</option></select></label><label>Үнэ (₮)<input name="price" type="number" step="1" min="0" max="999999999999" placeholder="Үнэ лавлах"></label></div>
 <label>Товч тайлбар<textarea name="description" rows="2" maxlength="350"></textarea></label><label>Үндсэн текст<textarea name="body" rows="5" maxlength="6000"></textarea></label></div></div>
 <section id="editConflicts" hidden aria-label="Зөрүүтэй өөрчлөлтүүд"></section>
 <div class="dialog-foot"><span id="editError" class="error" role="status"></span><button type="button" class="subtle" id="back">Цуцлах</button><button id="save" class="primary">Нийтлэх</button></div></form></dialog>
-<dialog id="confirm"><div class="dialog-head"><h2>Нийтлэлийг архивлах уу?</h2></div><p id="confirmText"></p><div class="dialog-foot"><button class="subtle" id="keep">Цуцлах</button><button class="primary" id="confirmArchive">Архивлах</button></div></dialog>
+<dialog id="confirm"><div class="dialog-head"><h2>Нийтлэлийг архивлах уу?</h2></div><p id="confirmText"></p><div class="dialog-foot"><button class="subtle" id="keep">Цуцлах</button><button class="primary" id="confirmArchive"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#lt-archive"/></svg> Архивлах</button></div></dialog>
 </body></html>
