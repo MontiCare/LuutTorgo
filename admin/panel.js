@@ -9,8 +9,13 @@ function el(tag, text, cls) {
   if(cls)node.className=cls;
   return node;
 }
-function button(text,fn) {
-  const b=el('button',text);b.type='button';b.onclick=fn;return b;
+function button(text,fn,iconName) {
+  const b=el('button',text);b.type='button';b.onclick=fn;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const use=document.createElementNS(svg.namespaceURI,'use');
+  svg.setAttribute('class','ui-icon');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+  use.setAttribute('href','#lt-'+iconName);svg.append(use);b.prepend(svg);
+  return b;
 }
 function showLogin() {
   inboxVersion++;postsVersion++;
@@ -74,11 +79,11 @@ function showPosts(){
   for(const p of filtered){
     const row=el('article',null,'row'),img=el('img'),copy=el('div'),controls=el('div',null,'row-controls');
     img.src=p.img;img.alt='';img.loading='lazy';copy.append(el('span',p.group,'meta'),el('h3',p.title));
-    controls.append(button('Засах',()=>openEditor(p)),button(archived?'Сэргээх':'Архивлах',async e=>{
+    controls.append(button('Засах',()=>openEditor(p),'pencil'),button(archived?'Сэргээх':'Архивлах',async e=>{
       if(archived){await setArchive(p,false,e.currentTarget);return;}
       pending=p;$('confirmText').textContent='«'+p.title+'» нүүр хуудаснаас хасагдана. Архиваас сэргээх боломжтой.';
       $('confirm').showModal();$('keep').focus();
-    }));
+    },archived?'archive-restore':'archive'));
     row.append(img,copy,el('div',p.price==null?'Үнэ лавлах':p.price.toLocaleString('mn-MN')+' ₮','money'),controls);list.append(row);
   }
 }
