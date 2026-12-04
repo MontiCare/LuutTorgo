@@ -118,30 +118,129 @@ function closeEditor(){if(!$('save').disabled)$('editor').close();}
 $('editor').onclose=releasePreview;$('editor').oncancel=e=>{if($('save').disabled)e.preventDefault();};
 $('cancel').onclick=closeEditor;$('back').onclick=closeEditor;
 function openEditor(p) {
-  editing=p||{id:crypto.randomUUID(),rev:0};const f=$('postForm');f.reset();releasePreview();
+  clearConflicts();editing=p||{id:crypto.randomUUID(),rev:0};const f=$('postForm');f.reset();releasePreview();
   $('editorTitle').textContent=p?'Нийтлэл засах':'Шинэ нийтлэл';$('save').textContent=p?'Хадгалах':'Нийтлэх';$('file').required=!p;
   for(const k of ['title','description','body','price','cat'])if(p)f.elements[k].value=p[k]??'';
-  $('preview').hidden=!p;if(p)$('preview').src=p.img;else $('preview').removeAttribute('src');
+  $('imageSize').textContent='';$('preview').hidden=!p;if(p)$('preview').src=p.img;else $('preview').removeAttribute('src');
   $('editError').textContent='';$('editor').showModal();f.elements.title.focus();
 }
 $('newPost').onclick=()=>openEditor(null);
-$('file').onchange=()=>{
-  releasePreview();const file=$('file').files[0];$('editError').textContent='';
-  if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)) {
-    $('file').value='';$('editError').textContent='JPG, PNG эсвэл WebP зураг сонгоно уу. Дээд хэмжээ 12 МБ.';
-  }else if(file)previewUrl=URL.createObjectURL(file);
-  const src=previewUrl||editing?.img;$('preview').hidden=!src;if(src)$('preview').src=src;
+const preview = $('preview');
+preview.onload = () => {
+  $('imageSize').textContent = preview.naturalWidth + ' × ' + preview.naturalHeight + ' пиксел';
 };
-async function compress(file){
-  const bitmap=await createImageBitmap(file);
-  try{
-    const ratio=Math.min(1,1800/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
-    canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
-    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
-    const data=canvas.toDataURL('image/webp',.85);
-    if(data.length>3700000)throw Error('Зураг хэт том байна. Жижиг зураг сонгоно уу.');
-    return data;
-  }finally{bitmap.close();}
+preview.onerror = () => {
+  $('imageSize').textContent = '';
+  if (previewUrl) $('editError').textContent = 'Зургийг уншиж чадсангүй. JPG, PNG эсвэл WebP зураг сонгоно уу.';
+};
+$('file').onchange = () => {
+  releasePreview();
+  const input = $('file'), file = input.files[0];
+  $('editError').textContent = '';
+  $('imageSize').textContent = '';
+  if (file) {
+    const supported = file.type ? ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) : /\.(jpe?g|png|webp)$/i.test(file.name);
+    if (supported) previewUrl = URL.createObjectURL(file);
+    else {
+      input.value = '';
+      $('editError').textContent = 'JPG, PNG эсвэл WebP зураг сонгоно уу.';
+    }
+  }
+  const src = previewUrl || editing?.img;
+  preview.hidden = !src;
+  if (src) preview.src = src;
+  else preview.removeAttribute('src');
+};
+function encodeCanvas(canvas, quality) {
+  return new Promise((resolve, reject) => canvas.toBlob(blob => {
+    if (blob) resolve(blob);
+    else reject(Error('Зургийг боловсруулах боломжгүй байна.'));
+  }, 'image/webp', quality));
+}
+function readImageData(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(Error('Зургийг уншиж чадсангүй.'));
+    reader.readAsDataURL(blob);
+  });
+}
+async function compress(file) {
+  const url = URL.createObjectURL(file);
+  const image = new Image(), canvas = document.createElement('canvas');
+  try {
+    image.src = url;
+    try { await image.decode(); }
+    catch { throw Error('Зургийг уншиж чадсангүй. JPG, PNG эсвэл WebP зураг сонгоно уу.'); }
+    const longest = Math.max(image.naturalWidth, image.naturalHeight);
+    let edge = Math.min(4096, longest);
+    // Leave space for base64 and the post fields in the JSON request.
+    const byteBudget = 2700000;
+    while (edge >= 1) {
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * edge / longest));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * edge / longest));
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.88, 0.7]) {
+        const blob = await encodeCanvas(canvas, quality);
+        if (blob.size <= byteBudget) return await readImageData(blob);
+        if (blob.type === 'image/png') break;
+      }
+      edge = Math.floor(edge * 0.75);
+    }
+    throw Error('Зургийг боловсруулах боломжгүй байна.');
+  } finally {
+    URL.revokeObjectURL(url);
+    canvas.width = canvas.height = 0;
+  }
+}
+const editFields = {title:'Гарчиг', description:'Товч тайлбар', body:'Үндсэн текст', price:'Үнэ', cat:'Ангилал'};
+function clearConflicts() {
+  $('editConflicts').replaceChildren();
+  $('editConflicts').hidden=true;
+}
+function useCurrentImage(post) {
+  releasePreview();
+  $('file').value='';
+  $('file').required=false;
+  preview.src=post.img;
+  preview.hidden=false;
+}
+function reviewConflict(current) {
+  const panel=$('editConflicts'), form=$('postForm');
+  clearConflicts();
+  function choose(field, remote) {
+    const label=el('label', field==='img'?'Нийтлэлийн зураг':editFields[field]);
+    if (field==='img') {
+      const img=el('img');img.src=remote;img.alt='Серверт хадгалагдсан зураг';label.append(img);
+    } else {
+      const value=field==='cat'?Array.from(form.elements.cat.options).find(o=>o.value===remote)?.text:remote;
+      label.append(el('span','Серверт хадгалагдсан утга · '+(value||'Хоосон')));
+    }
+    const select=el('select');
+    for (const [key,caption] of [['','Хувилбараа сонгоно уу'],['mine','Миний засварыг ашиглах'],['server','Серверт хадгалагдсан хувилбарыг ашиглах']]) {
+      const option=el('option',caption);option.value=key;select.append(option);
+    }
+    select.required=true;
+    select.onchange=()=>{
+      if(select.value==='server'){
+        if(field==='img')useCurrentImage(current);
+        else form.elements[field].value=remote;
+      }
+      if(select.value){label.remove();if(!panel.childElementCount)panel.hidden=true;}
+    };
+    label.append(select);panel.append(label);panel.hidden=false;
+  }
+  for(const key of Object.keys(editFields)){
+    const field=form.elements[key], old=String(editing[key]??''), latest=String(current[key]??'');
+    if(field.value===old)field.value=latest;
+    else if(latest!==old && field.value!==latest)choose(key,latest);
+  }
+  if(current.img!==editing.img){
+    if($('file').files.length)choose('img',current.img);
+    else useCurrentImage(current);
+  }
+  editing=current;
+  $('editError').textContent=panel.hidden?'Сүүлийн өөрчлөлтийг нэгтгэлээ. Мэдээллээ шалгаад дахин хадгална уу.':'Ижил талбарыг хоёр цонхонд зассан байна. Хэрэглэх хувилбараа сонгоод хадгална уу.';
 }
 $('postForm').onsubmit=async e=>{
   e.preventDefault();const f=e.currentTarget,b=$('save');if(b.disabled)return;
@@ -150,9 +249,18 @@ $('postForm').onsubmit=async e=>{
     const file=$('file').files[0];
     const values=Object.fromEntries(new FormData(f));
     const {post}=await api('save',{...values,price:values.price===''?null:Number(values.price),image:file?await compress(file):null,id:editing.id,rev:editing.rev});
-    postsVersion++;posts=editing.rev?posts.map(x=>x.id===post.id?post:x):[post,...posts];archived=post.archived;$('search').value='';
+    postsVersion++;posts=posts.some(x=>x.id===post.id)?posts.map(x=>x.id===post.id?post:x):[post,...posts];archived=post.archived;$('search').value='';
     $('editor').close();showPosts();notice(post.archived?'Архивласан нийтлэлийн өөрчлөлтийг хадгаллаа.':'Нийтлэлийг нүүр хуудсанд хадгаллаа.');
-  }catch(err){$('editError').textContent=err.message;if(err.status===409)await loadPosts().catch(e=>notice(e.message));}
+  }catch(err){
+    $('editError').textContent=err.message;
+    if(err.status===409){
+      try {
+        await loadPosts();
+        const current=posts.find(p=>p.id===editing?.id);
+        if(current && $('editor').open)reviewConflict(current);
+      } catch(refreshError){$('editError').textContent=refreshError.message;}
+    }
+  }
   finally{b.disabled=false;}
 };
 function inquiry(r){

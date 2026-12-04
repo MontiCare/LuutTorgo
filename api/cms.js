@@ -62,7 +62,12 @@ async function uploadedImage(data) {
   try {
     const img = sharp(Buffer.from(m[1], 'base64'), { limitInputPixels: 25000000, failOn: 'error' });
     if (!['jpeg','png','webp'].includes((await img.metadata()).format)) throw Error();
-    buffer = await img.rotate().resize({ width: 1800, height: 1800, fit: 'inside', withoutEnlargement: true }).webp({ quality: 86 }).toBuffer();
+    // Bound both dimensions and response bytes for the public image endpoint.
+    let edge = 4096;
+    do {
+      buffer = await img.clone().rotate().resize({ width: edge, height: edge, fit: 'inside', withoutEnlargement: true }).webp({ quality: 86 }).toBuffer();
+      edge = Math.floor(edge * 0.75);
+    } while (buffer.length > 2700000);
   } catch { fail(400, 'Зургийг унших боломжгүй байна. Өөр зураг сонгоно уу.'); }
   const key = createHash('sha256').update(buffer).digest('hex');
   try { await put('media/' + key + '.webp', buffer, { ...options, contentType: 'image/webp' }); }
