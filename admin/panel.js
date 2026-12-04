@@ -121,27 +121,77 @@ function openEditor(p) {
   editing=p||{id:crypto.randomUUID(),rev:0};const f=$('postForm');f.reset();releasePreview();
   $('editorTitle').textContent=p?'Нийтлэл засах':'Шинэ нийтлэл';$('save').textContent=p?'Хадгалах':'Нийтлэх';$('file').required=!p;
   for(const k of ['title','description','body','price','cat'])if(p)f.elements[k].value=p[k]??'';
-  $('preview').hidden=!p;if(p)$('preview').src=p.img;else $('preview').removeAttribute('src');
+  $('imageSize').textContent='';$('preview').hidden=!p;if(p)$('preview').src=p.img;else $('preview').removeAttribute('src');
   $('editError').textContent='';$('editor').showModal();f.elements.title.focus();
 }
 $('newPost').onclick=()=>openEditor(null);
-$('file').onchange=()=>{
-  releasePreview();const file=$('file').files[0];$('editError').textContent='';
-  if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)) {
-    $('file').value='';$('editError').textContent='JPG, PNG эсвэл WebP зураг сонгоно уу. Дээд хэмжээ 12 МБ.';
-  }else if(file)previewUrl=URL.createObjectURL(file);
-  const src=previewUrl||editing?.img;$('preview').hidden=!src;if(src)$('preview').src=src;
+const preview = $('preview');
+preview.onload = () => {
+  $('imageSize').textContent = preview.naturalWidth + ' × ' + preview.naturalHeight + ' пиксел';
 };
-async function compress(file){
-  const bitmap=await createImageBitmap(file);
-  try{
-    const ratio=Math.min(1,1800/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
-    canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
-    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
-    const data=canvas.toDataURL('image/webp',.85);
-    if(data.length>3700000)throw Error('Зураг хэт том байна. Жижиг зураг сонгоно уу.');
-    return data;
-  }finally{bitmap.close();}
+preview.onerror = () => {
+  $('imageSize').textContent = '';
+  if (previewUrl) $('editError').textContent = 'Зургийг уншиж чадсангүй. JPG, PNG эсвэл WebP зураг сонгоно уу.';
+};
+$('file').onchange = () => {
+  releasePreview();
+  const input = $('file'), file = input.files[0];
+  $('editError').textContent = '';
+  $('imageSize').textContent = '';
+  if (file) {
+    const supported = file.type ? ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) : /\.(jpe?g|png|webp)$/i.test(file.name);
+    if (supported) previewUrl = URL.createObjectURL(file);
+    else {
+      input.value = '';
+      $('editError').textContent = 'JPG, PNG эсвэл WebP зураг сонгоно уу.';
+    }
+  }
+  const src = previewUrl || editing?.img;
+  preview.hidden = !src;
+  if (src) preview.src = src;
+  else preview.removeAttribute('src');
+};
+function encodeCanvas(canvas, quality) {
+  return new Promise((resolve, reject) => canvas.toBlob(blob => {
+    if (blob) resolve(blob);
+    else reject(Error('Зургийг боловсруулах боломжгүй байна.'));
+  }, 'image/webp', quality));
+}
+function readImageData(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(Error('Зургийг уншиж чадсангүй.'));
+    reader.readAsDataURL(blob);
+  });
+}
+async function compress(file) {
+  const url = URL.createObjectURL(file);
+  const image = new Image(), canvas = document.createElement('canvas');
+  try {
+    image.src = url;
+    try { await image.decode(); }
+    catch { throw Error('Зургийг уншиж чадсангүй. JPG, PNG эсвэл WebP зураг сонгоно уу.'); }
+    const longest = Math.max(image.naturalWidth, image.naturalHeight);
+    let edge = Math.min(4096, longest);
+    // Leave space for base64 and the post fields in the JSON request.
+    const byteBudget = 2700000;
+    while (edge >= 1) {
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * edge / longest));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * edge / longest));
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.88, 0.7]) {
+        const blob = await encodeCanvas(canvas, quality);
+        if (blob.size <= byteBudget) return await readImageData(blob);
+        if (blob.type === 'image/png') break;
+      }
+      edge = Math.floor(edge * 0.75);
+    }
+    throw Error('Зургийг боловсруулах боломжгүй байна.');
+  } finally {
+    URL.revokeObjectURL(url);
+    canvas.width = canvas.height = 0;
+  }
 }
 $('postForm').onsubmit=async e=>{
   e.preventDefault();const f=e.currentTarget,b=$('save');if(b.disabled)return;
